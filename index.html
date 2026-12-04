@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Calendar Journal</title>
@@ -38,7 +38,7 @@ button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}
 </head>
 <body>
 <style>
-.top{padding:14px max(2vw,14px);border-bottom:1px solid var(--line);background:var(--paper);display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 24px;align-items:center}
+.top{position:sticky;top:0;z-index:12;padding:max(14px,env(safe-area-inset-top)) max(2vw,14px,env(safe-area-inset-right)) 14px max(2vw,14px,env(safe-area-inset-left));border-bottom:1px solid var(--line);background:var(--paper);display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px 24px;align-items:center}
 .r1,.r2{display:flex;align-items:center;gap:8px;flex-wrap:wrap;grid-column:1}
 .brand{font-weight:700;display:flex;align-items:center;gap:9px;font-size:17px;margin-right:10px}
 .jpick{position:relative}
@@ -59,11 +59,11 @@ button,input,textarea,select{font:inherit;color:inherit}button{cursor:pointer}
 .seg{display:flex;background:var(--soft);border-radius:12px;padding:3px;margin-right:6px}
 .seg button{border:0;background:none;padding:7px 18px;border-radius:9px;font-size:14px;font-weight:600;color:var(--mut);min-height:38px}
 .seg button.on{background:var(--paper);color:var(--ink);box-shadow:0 1px 3px #0003}
-@media(max-width:700px){.top{grid-template-columns:minmax(0,1fr)}.brand{width:100%}#ttl{grid-column:1;grid-row:auto;justify-self:start;text-align:left;font-size:28px}.seg{flex:1 1 100%;margin:0}.seg button{flex:1}.r2 .btn{margin-left:auto}}
+@media(max-width:700px){.top{grid-template-columns:minmax(0,1fr);gap:8px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;box-shadow:0 6px 16px -12px #0008}.brand{margin-right:2px}.bt{display:none}#ttl{grid-column:1;grid-row:2;justify-self:start;text-align:left;font-size:22px}.r2{grid-row:3;flex-wrap:nowrap;gap:6px}.seg{flex:1;margin:0}.seg button{flex:1;padding:7px 6px}.r2 .btn{padding:8px 10px}}
 </style>
 <header class="top">
   <div class="r1">
-    <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="2" y="4" width="22" height="20" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 10h22" stroke="currentColor" stroke-width="2"/><path d="M8 2v4M18 2v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="16" r="2.4" fill="var(--m5)"/><circle cx="17" cy="16" r="2.4" fill="var(--m3)"/></svg>Calendar Journal</div>
+    <div class="brand"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect x="2" y="4" width="22" height="20" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2 10h22" stroke="currentColor" stroke-width="2"/><path d="M8 2v4M18 2v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="16" r="2.4" fill="var(--m5)"/><circle cx="17" cy="16" r="2.4" fill="var(--m3)"/></svg><span class="bt">Calendar Journal</span></div>
     <div class="jpick"><button class="jbtn" id="jbtn" data-act="jmenu" aria-haspopup="true" aria-expanded="false"><i></i><span id="jname"></span><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="jmenu" id="jmenu" hidden></div></div>
     <button class="ib pen" data-act="editj" aria-label="Edit journal" title="Edit journal"><svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z M13.5 6.5l4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/></svg></button>
     <button class="sync" id="sync" data-act="backup" hidden></button>
@@ -153,6 +153,7 @@ main{flex:1;min-height:0;display:flex}main>*{flex:1}
 .year .side{border-left:0;border-right:1px solid var(--line);order:-1}
 .months{padding:14px max(2vw,14px) 24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;align-content:start}
 .mc{border:1px solid var(--line);background:var(--paper);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.mc{cursor:pointer;transition:border-color .12s}.mc:hover{border-color:var(--ink)}.mc .in,.mc label,.mc .tl{cursor:auto}
 .mc.cur{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
 .mc.past{background:var(--soft)}
 .mc header{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -361,7 +362,7 @@ function yearView(){
   const cards=MN.map((name,i)=>{const m=i+1,n=new Date(y,m,0).getDate(),off=(new Date(y,i,1).getDay()+6)%7;let h='<i class="e"></i>'.repeat(off),cnt=0;
     for(let dd=1;dd<=n;dd++){const e=ent(`${y}-${pad(m)}-${pad(dd)}`);if(e)cnt++;h+=`<i class="${e?'has':''}" style="${tint(e,j)}" title="${dd} ${name}${e?': '+esc(e.highlight):''}"></i>`}
     const cur=y===t.getFullYear()&&i===t.getMonth(),past=y<t.getFullYear()||(y===t.getFullYear()&&i<t.getMonth()),f=goals('focus',y,m)[0]?.text||'',ts=goals('target',y,m);
-    return`<article class="mc${cur?' cur':''}${past?' past':''}"><header><button data-act="gomonth" data-m="${i}">${name}</button><small>${cnt?cnt+' days written':cur?'this month':past?'no entries':'ahead'}${ts.length?` · ${ts.filter(x=>x.done).length}/${ts.length} targets`:''}</small></header><div class="heat">${h}</div><label class="fld">Focus<input class="in" data-focus="${y}-${m}" value="${esc(f)}" placeholder="Set a focus"></label>${ts.length?tlist(ts):''}${addForm('target',m,'Add a target',false)}</article>`}).join('');
+    return`<article class="mc${cur?' cur':''}${past?' past':''}" data-m="${i}"><header><button data-act="gomonth" data-m="${i}">${name}</button><small>${cnt?cnt+' days written':cur?'this month':past?'no entries':'ahead'}${ts.length?` · ${ts.filter(x=>x.done).length}/${ts.length} targets`:''}</small></header><div class="heat">${h}</div><label class="fld">Focus<input class="in" data-focus="${y}-${m}" value="${esc(f)}" placeholder="Set a focus"></label>${ts.length?tlist(ts):''}${addForm('target',m,'Add a target',false)}</article>`}).join('');
   return`<div class="year"><div class="months" data-sc="ym">${cards}</div><aside class="side" data-sc="ys"><section><h3>Resolutions for ${y} <small>${rs.filter(r=>r.done).length}/${rs.length} done</small></h3>${tlist(rs)}${addForm('resolution',0,'Add a resolution')}</section><section><h3>${y} so far</h3><div class="ys"><div><div class="big">${ye.length}</div><div class="lab">days written</div></div><div><div class="big">${tg.filter(x=>x.done).length}<small> / ${tg.length}</small></div><div class="lab">monthly targets done</div></div><div><div class="big">${fc}<small> / 12</small></div><div class="lab">months with a focus</div></div>${j.mood?`<div><div class="big">${(()=>{const ms=ye.filter(e=>e.mood);return ms.length?fmt(ms.reduce((s,e)=>s+e.mood,0)/ms.length):'–'})()}</div><div class="lab">average mood</div></div>`:''}</div></section></aside></div>`;
 }
 
@@ -373,6 +374,7 @@ function upsert(fn){
   if(empty){S.entries=S.entries.filter(x=>x!==e);kill(e)}
   soon();const s=$('#saved');if(s)s.textContent=empty?'Nothing saved yet':'Saved on this device · '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
 }
+function goMonth(m){const t=today(),y=UI.date.getFullYear();UI.date=y===t.getFullYear()&&m===t.getMonth()?t:new Date(y,m,1);UI.view='month';render();window.scrollTo(0,0)}
 function move(dir){
   const d=UI.date,y=d.getFullYear(),m=d.getMonth();
   if(UI.view==='day')UI.date=new Date(y,m,d.getDate()+dir);
@@ -434,6 +436,8 @@ function restore(txt){
 document.addEventListener('click',ev=>{
   if(!ev.target.closest('.jpick'))hideMenu();
   if(ev.target.classList.contains('ov')){closeModal();return}
+  const card=ev.target.closest('.mc');
+  if(card&&!ev.target.closest('input,textarea,select,label,form,button,a,.tl')){goMonth(+card.dataset.m);return}
   const b=ev.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
   switch(a){
     case'jmenu':$('#jmenu').hidden?showMenu():hideMenu();break;
@@ -444,7 +448,7 @@ document.addEventListener('click',ev=>{
     case'today':UI.date=today();render();break;
     case'open':UI.date=P(b.dataset.k);UI.view='day';render();window.scrollTo(0,0);break;
     case'pick':UI.date=P(b.dataset.k);render();break;
-    case'gomonth':{const t=today(),y=UI.date.getFullYear(),m=+b.dataset.m;UI.date=y===t.getFullYear()&&m===t.getMonth()?t:new Date(y,m,1);UI.view='month';render();window.scrollTo(0,0);break}
+    case'gomonth':goMonth(+b.dataset.m);break;
     case'mood':{const v=+b.dataset.v;upsert(e=>e.mood=e.mood===v?null:v);render();break}
     case'delgoal':{const g=S.goals.find(x=>x.id===b.dataset.id);if(!g)break;S.goals=S.goals.filter(x=>x!==g);kill(g);render();toast(`Removed “${g.text}”`,()=>{revive(g);S.goals.push(g)});break}
     case'delentry':{const e=ent(K(UI.date));if(!e)break;S.entries=S.entries.filter(x=>x!==e);kill(e);render();toast('Entry deleted',()=>{revive(e);S.entries.push(e)});break}

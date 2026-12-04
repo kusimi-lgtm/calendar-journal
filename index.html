@@ -132,6 +132,8 @@ main{flex:1;min-height:0;display:flex}main>*{flex:1}
 .fld{display:flex;flex-direction:column;gap:7px;font-size:14px;font-weight:600}
 .fld small{font-weight:500;color:var(--mut)}
 .fld .tl label{font-weight:400}
+.grip{border:0;background:none;color:var(--mut);width:34px;height:40px;flex:none;display:grid;place-items:center;cursor:grab;touch-action:none;border-radius:8px;padding:0}.grip:hover{color:var(--ink);background:var(--soft)}
+.tl li.drag{position:relative;z-index:3;background:var(--paper);box-shadow:0 8px 24px #0004;border-radius:10px;cursor:grabbing}.tl li.drag .grip{cursor:grabbing}.tl.sorting li:not(.drag){transition:transform .15s}
 .fld.grow{flex:1}.fld.grow textarea{flex:1;min-height:260px;resize:vertical;line-height:1.6}
 .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
 .moods{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
@@ -347,7 +349,7 @@ function dayView(){
   const fs=j.fields.length?`<div class="fgrid">${j.fields.map(f=>{const num=f.type==='number';return`<label class="fld">${esc(f.label)}${num&&+f.target?` <small>target ${esc(f.target)}${esc(f.unit)}</small>`:''}<input class="in" ${num?'type="number" inputmode="decimal" step="any"':''} data-field="${esc(f.id)}" value="${esc(e.values?.[f.id]??'')}" placeholder="${num?(esc(f.unit)||'0'):'Write here'}"></label>`}).join('')}</div>`:'';
   return`<div class="day"><div class="edw" data-sc="ed"><section class="ed">${moods}<label class="fld">Highlight of the day<input class="in" data-f="highlight" maxlength="140" value="${esc(e.highlight||'')}" placeholder="One line you want to see on the calendar"></label>${dayTasks(e)}${fs}<label class="fld grow">Notes and details<textarea class="in" data-f="body" placeholder="What happened, what you learned, what to remember">${esc(e.body||'')}</textarea></label><div class="foot"><span id="saved" class="lab">${e.id?'Saved on this device':'Start typing, it saves as you go'}</span>${e.id?'<button class="btn danger" data-act="delentry">Delete entry</button>':''}</div></section></div>${daySide(j)}</div>`;
 }
-function dayTasks(e){const ts=e.tasks||[];return`<div class="fld"><span>Tasks <small>${ts.length?ts.filter(t=>t.done).length+' / '+ts.length+' done':''}</small></span><ul class="tl">${ts.map(t=>`<li class="${t.done?'done':''}"><label><input type="checkbox" data-ttask="${t.id}"${t.done?' checked':''}><span>${esc(t.text)}</span></label><button class="x" data-act="deltask" data-id="${t.id}" aria-label="Delete task">×</button></li>`).join('')}</ul>${addForm('task',0,'Add a task for this day')}</div>`}
+function dayTasks(e){const ts=e.tasks||[];return`<div class="fld"><span>Tasks <small>${ts.length?ts.filter(t=>t.done).length+' / '+ts.length+' done':''}</small></span><ul class="tl" id="daytasks">${ts.map(t=>`<li class="${t.done?'done':''}" data-tid="${t.id}">${ts.length>1?`<button class="grip" data-grip="${t.id}" aria-label="Move task. Drag, or use the up and down arrow keys" title="Drag to reorder"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><g fill="currentColor"><circle cx="5" cy="3" r="1.3"/><circle cx="9" cy="3" r="1.3"/><circle cx="5" cy="7" r="1.3"/><circle cx="9" cy="7" r="1.3"/><circle cx="5" cy="11" r="1.3"/><circle cx="9" cy="11" r="1.3"/></g></svg></button>`:''}<label><input type="checkbox" data-ttask="${t.id}"${t.done?' checked':''}><span>${esc(t.text)}</span></label><button class="x" data-act="deltask" data-id="${t.id}" aria-label="Delete task">×</button></li>`).join('')}</ul>${addForm('task',0,'Add a task for this day')}</div>`}
 function daySide(j){
   const d=UI.date,y=d.getFullYear(),m=d.getMonth(),off=(new Date(y,m,1).getDay()+6)%7,n=new Date(y,m+1,0).getDate(),sk=K(d),tk=K(today());
   let c=WD.map(w=>`<span>${w[0]}</span>`).join('')+'<span></span>'.repeat(off);
@@ -394,6 +396,18 @@ const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.
 const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e});
 addEventListener('appinstalled',()=>{installEv=null});
+function moveTask(id,to){upsert(e=>{const ts=e.tasks||[],i=ts.findIndex(t=>t.id===id);if(i<0)return;const[t]=ts.splice(i,1);ts.splice(Math.max(0,Math.min(ts.length,to)),0,t)});render();document.querySelector(`[data-grip="${id}"]`)?.focus()}
+document.addEventListener('pointerdown',ev=>{
+  const g=ev.target.closest('[data-grip]');if(!g||ev.button>0)return;ev.preventDefault();
+  const li=g.closest('li'),ul=li.parentElement,items=[...ul.children],from=items.indexOf(li),rects=items.map(x=>x.getBoundingClientRect()),h=rects[from].height,y0=ev.clientY,c0=rects[from].top+h/2;
+  let to=from;li.classList.add('drag');ul.classList.add('sorting');g.setPointerCapture(ev.pointerId);
+  const mv=e=>{const dy=e.clientY-y0;li.style.transform=`translateY(${dy}px)`;const c=c0+dy;
+    to=items.filter((x,k)=>k!==from&&rects[k].top+rects[k].height/2<c).length;
+    items.forEach((x,k)=>{if(k===from)return;x.style.transform=k>from&&k<=to?`translateY(${-h}px)`:k<from&&k>=to?`translateY(${h}px)`:''})};
+  const up=()=>{g.removeEventListener('pointermove',mv);g.removeEventListener('pointerup',up);g.removeEventListener('pointercancel',up);
+    items.forEach(x=>x.style.transform='');li.classList.remove('drag');ul.classList.remove('sorting');if(to!==from)moveTask(g.dataset.grip,to)};
+  g.addEventListener('pointermove',mv);g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up);
+});
 function hideMenu(){const m=$('#jmenu');if(m&&!m.hidden){m.hidden=true;$('#jbtn').setAttribute('aria-expanded','false')}}
 function showMenu(){const j=J(),m=$('#jmenu');m.innerHTML=S.journals.map(x=>`<button class="chip${x.id===j.id?' on':''}" data-act="jour" data-id="${esc(x.id)}" style="--c:${esc(x.color)}"><i></i>${esc(x.name)}</button>`).join('')+`<button class="chip ghost" data-act="newj">+ New journal</button><hr><button class="mi" data-act="backup">Sync and backup</button>${installed()?'':(installEv?'<button class="mi" data-act="install">Install app</button>':isIOS()?'<span class="mi" style="cursor:default">Install: tap Share, then Add to Home Screen</span>':'')}`;m.hidden=false;$('#jbtn').setAttribute('aria-expanded','true');m.querySelector('.on')?.focus()}
 function openModal(html){$('#modal').innerHTML=`<div class="ov">${html}</div>`;$('#modal .in')?.focus()}
@@ -498,6 +512,8 @@ document.addEventListener('submit',ev=>{
   render();document.querySelector(`form[data-add="${kind}"][data-m="${m}"] input`)?.focus();
 });
 document.addEventListener('keydown',ev=>{
+  const gr=ev.target.closest?.('[data-grip]');
+  if(gr&&(ev.key==='ArrowUp'||ev.key==='ArrowDown')){ev.preventDefault();const li=gr.closest('li'),i=[...li.parentElement.children].indexOf(li);moveTask(gr.dataset.grip,i+(ev.key==='ArrowUp'?-1:1));return}
   if(ev.key==='Escape'&&!$('#jmenu').hidden){hideMenu();$('#jbtn').focus();return}
   if(ev.key==='Escape'&&$('#modal').innerHTML){closeModal();return}
   if(ev.target.closest('input,textarea,select')||$('#modal').innerHTML||ev.metaKey||ev.ctrlKey||ev.altKey)return;

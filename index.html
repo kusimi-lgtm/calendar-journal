@@ -6,6 +6,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Calendar Journal</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Journal">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1b1c21" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&display=swap" rel="stylesheet">
@@ -380,8 +387,13 @@ function toast(msg,undo){
   el.querySelector('button').onclick=()=>{undo();el.innerHTML='';render()};
   toastT=setTimeout(()=>el.innerHTML='',6000);
 }
+let installEv=null;
+const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e});
+addEventListener('appinstalled',()=>{installEv=null});
 function hideMenu(){const m=$('#jmenu');if(m&&!m.hidden){m.hidden=true;$('#jbtn').setAttribute('aria-expanded','false')}}
-function showMenu(){const j=J(),m=$('#jmenu');m.innerHTML=S.journals.map(x=>`<button class="chip${x.id===j.id?' on':''}" data-act="jour" data-id="${esc(x.id)}" style="--c:${esc(x.color)}"><i></i>${esc(x.name)}</button>`).join('')+`<button class="chip ghost" data-act="newj">+ New journal</button><hr><button class="mi" data-act="backup">Sync and backup</button>`;m.hidden=false;$('#jbtn').setAttribute('aria-expanded','true');m.querySelector('.on')?.focus()}
+function showMenu(){const j=J(),m=$('#jmenu');m.innerHTML=S.journals.map(x=>`<button class="chip${x.id===j.id?' on':''}" data-act="jour" data-id="${esc(x.id)}" style="--c:${esc(x.color)}"><i></i>${esc(x.name)}</button>`).join('')+`<button class="chip ghost" data-act="newj">+ New journal</button><hr><button class="mi" data-act="backup">Sync and backup</button>${installed()?'':(installEv?'<button class="mi" data-act="install">Install app</button>':isIOS()?'<span class="mi" style="cursor:default">Install: tap Share, then Add to Home Screen</span>':'')}`;m.hidden=false;$('#jbtn').setAttribute('aria-expanded','true');m.querySelector('.on')?.focus()}
 function openModal(html){$('#modal').innerHTML=`<div class="ov">${html}</div>`;$('#modal .in')?.focus()}
 function closeModal(){$('#modal').innerHTML='';MJ=null}
 
@@ -445,6 +457,7 @@ document.addEventListener('click',ev=>{
     case'jdel':if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Click again: deletes its entries too';break}
       {const id=MJ.id;[...S.journals,...S.entries,...S.goals].filter(r=>r.id===id||r.jid===id).forEach(kill);S.journals=S.journals.filter(j=>j.id!==id);S.entries=S.entries.filter(e=>e.jid!==id);S.goals=S.goals.filter(g=>g.jid!==id);UI.jid=S.journals[0].id;closeModal();render();break}
     case'backup':hideMenu();backupModal();break;
+    case'install':hideMenu();if(installEv){installEv.prompt();installEv.userChoice.finally(()=>{installEv=null})}break;
     case'copy':navigator.clipboard.writeText($('#bk').value).then(()=>bkmsg('Copied to clipboard.'),()=>{$('#bk').select();bkmsg('Select all and copy manually.')});break;
     case'dl':try{const u=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'})),l=document.createElement('a');l.href=u;l.download=`journal-backup-${K(today())}.json`;document.body.append(l);l.click();l.remove();bkmsg('Download started. If nothing happens, use Copy backup.')}catch(e){bkmsg('Download is blocked here. Use Copy backup.')}break;
     case'restore':restore($('#bk').value);break;
@@ -490,6 +503,7 @@ document.addEventListener('keydown',ev=>{
 });
 
 load();render();if(linked())sync();
+if('serviceWorker' in navigator&&isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body>

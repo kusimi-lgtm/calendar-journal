@@ -11,6 +11,9 @@
  *    Copy the Web app URL (ends with /exec).
  * 5. In the journal: menu > Sync and backup, paste the URL and the key.
  *
+ * The script can only touch this one spreadsheet:
+ * @OnlyCurrentDoc
+ *
  * The sheet itself stays private. Every request must carry the key,
  * otherwise nothing is read or written.
  */
